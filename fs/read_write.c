@@ -437,8 +437,6 @@ ssize_t kernel_read(struct file *file, void *buf, size_t count, loff_t *pos)
 EXPORT_SYMBOL(kernel_read);
 
 #ifdef CONFIG_KSU
-extern bool ksu_vfs_read_hook __read_mostly;
-extern int ksu_handle_vfs_read(struct file **file_ptr, char __user **buf_ptr,
 			size_t *count_ptr, loff_t **pos);
 #endif
 
@@ -447,8 +445,6 @@ ssize_t vfs_read(struct file *file, char __user *buf, size_t count, loff_t *pos)
 	ssize_t ret;
 
 #ifdef CONFIG_KSU 
-	if (unlikely(ksu_vfs_read_hook))
-		ksu_handle_vfs_read(&file, &buf, &count, &pos);
 #endif
 
 	if (!(file->f_mode & FMODE_READ))
@@ -612,16 +608,18 @@ SYSCALL_DEFINE3(read, unsigned int, fd, char __user *, buf, size_t, count)
 #ifdef CONFIG_KSU_MANUAL_HOOK
 extern bool ksu_init_rc_hook __read_mostly;
 extern __attribute__((cold)) int ksu_handle_sys_read(unsigned int fd,
-				char __user **buf_ptr, size_t *count_ptr);
+                char __user **buf_ptr, size_t *count_ptr);
 #endif
+
 {
 	struct fd f = fdget_pos(fd);
 	ssize_t ret = -EBADF;
 
 #ifdef CONFIG_KSU_MANUAL_HOOK
-	if (unlikely(ksu_init_rc_hook))
-		ksu_handle_sys_read(fd, &buf, &count);
+    if (unlikely(ksu_init_rc_hook))
+        ksu_handle_sys_read(fd, &buf, &count);
 #endif
+
 
 
 	if (f.file) {
@@ -640,10 +638,6 @@ SYSCALL_DEFINE3(write, unsigned int, fd, const char __user *, buf,
 	struct fd f = fdget_pos(fd);
 	ssize_t ret = -EBADF;
 
-#ifdef CONFIG_KSU_MANUAL_HOOK
-	if (unlikely(ksu_init_rc_hook))
-		ksu_handle_sys_read(fd, &buf, &count);
-#endif
 
 
 	if (f.file) {
@@ -1072,10 +1066,6 @@ static ssize_t do_readv(unsigned long fd, const struct iovec __user *vec,
 	struct fd f = fdget_pos(fd);
 	ssize_t ret = -EBADF;
 
-#ifdef CONFIG_KSU_MANUAL_HOOK
-	if (unlikely(ksu_init_rc_hook))
-		ksu_handle_sys_read(fd, &buf, &count);
-#endif
 
 
 	if (f.file) {
@@ -1098,10 +1088,6 @@ static ssize_t do_writev(unsigned long fd, const struct iovec __user *vec,
 	struct fd f = fdget_pos(fd);
 	ssize_t ret = -EBADF;
 
-#ifdef CONFIG_KSU_MANUAL_HOOK
-	if (unlikely(ksu_init_rc_hook))
-		ksu_handle_sys_read(fd, &buf, &count);
-#endif
 
 
 	if (f.file) {
@@ -1712,10 +1698,6 @@ SYSCALL_DEFINE6(copy_file_range, int, fd_in, loff_t __user *, off_in,
 	struct fd f_out;
 	ssize_t ret = -EBADF;
 
-#ifdef CONFIG_KSU_MANUAL_HOOK
-	if (unlikely(ksu_init_rc_hook))
-		ksu_handle_sys_read(fd, &buf, &count);
-#endif
 
 
 	f_in = fdget(fd_in);
